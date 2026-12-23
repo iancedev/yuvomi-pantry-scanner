@@ -4,7 +4,7 @@ An independent barcode scanner extension for [Yuvomi](https://github.com/ulsklyc
 
 ## Status
 
-The initial compatibility target is Yuvomi `v2.100.0`. Development has not reached a usable release; do not deploy this repository to a live household yet. This branch contains the tested, offline scanner result contract and product suggestion mapping. The camera, authenticated sidecar and native integration are not yet implemented.
+The initial compatibility target is Yuvomi `v2.100.0`. Development has not reached a usable release; do not deploy this repository to a live household yet. This branch contains the scanner result contract, product suggestion mapping and the initial sidecar API with local mock-integration tests. Camera, native integration, module packaging and real deployment are not yet implemented or validated.
 
 ## Design
 
@@ -22,7 +22,7 @@ npm ci
 npm test
 ```
 
-See [scanner → native Pantry contract (v1)](docs/contract-v1.md) for the versioned payload, lifecycle, validation and compatibility assumptions. The foundation has no external runtime dependencies, and its tests do not contact any services.
+See [scanner → native Pantry contract (v1)](docs/contract-v1.md) for the versioned payload, lifecycle, validation and compatibility assumptions. See [sidecar API](docs/sidecar-api.md) for routes, configuration and security boundaries. There are no external runtime dependencies; tests simulate upstream services and exercise the HTTP server on loopback.
 
 ## License
 

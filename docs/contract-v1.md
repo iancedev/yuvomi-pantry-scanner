@@ -31,7 +31,7 @@ Accepted input: valid GTIN-8, UPC-A and GTIN-13 checksums, as strings. Equivalen
 
 ## Open Food Facts
 
-The mapping accepts localized name and an unambiguous single metric amount. Multipacks, variable weights, contradictory fields and unsupported units stay editable with native defaults. Do not copy categories or expiry into the native form. The API sidecar will use a custom User-Agent and independent OFF cache; no household data or cookies go to OFF. Attribute Open Food Facts data in the scanner UI, and respect its ODbL terms.
+The mapping accepts localized name and an unambiguous single metric amount. Multipacks, variable weights, contradictory fields and unsupported units stay editable with native defaults. Do not copy categories or expiry into the native form. The initial API sidecar uses a custom User-Agent and independent OFF cache; no household data or cookies go to OFF. Attribute Open Food Facts data in the scanner UI, and respect its ODbL terms.
 
 References:
 
@@ -43,4 +43,4 @@ References:
 
 ## Tests and limits
 
-Run `npm ci && npm test` on Node.js 24.12+ (or 26+). The foundation tests are deterministic and offline. They cover GTIN checksums and aliases, malformed/untrusted data, native field allowlist, one-time handoff, expiration and cancellation, and conservative package mapping. No browser camera, authenticated sidecar HTTP requests, native dialog interaction, Docker build, or staging integration has been implemented or verified yet.
+Run `npm ci && npm test` on Node.js 24.12+ (or 26+). The foundation tests are deterministic and offline. They cover GTIN checksums and aliases, malformed/untrusted data, native field allowlist, one-time handoff, expiration and cancellation, and conservative package mapping. The initial sidecar HTTP implementation is tested against simulated Yuvomi and OFF responses; see [sidecar API](sidecar-api.md). No browser camera, native dialog interaction, Docker build, or staging integration has been implemented or verified yet.
