@@ -1,0 +1,15 @@
+.scanner-section { display: grid; gap: 1rem; }
+.scanner-section > .btn { justify-self: start; }
+.scanner-section p { margin: 0; }
+.scanner-preview { position: relative; overflow: hidden; border-radius: var(--radius-md, 12px); background: #111; aspect-ratio: 4 / 3; }
+.scanner-preview[hidden], .scanner-result[hidden], .scanner-remember[hidden], .scanner-section [hidden] { display: none; }
+.scanner-video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.scanner-target { position: absolute; inset: 30% 10%; border: 2px solid #fff; border-radius: 8px; box-shadow: 0 0 0 100vmax #0004; pointer-events: none; }
+.scanner-manual { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
+.scanner-field { flex: 1 1 12rem; min-width: 0; margin: 0; }
+.scanner-result { display: grid; gap: .75rem; min-width: 0; }
+.scanner-name { margin: 0; overflow-wrap: anywhere; }
+.scanner-name:empty, .scanner-format:empty, .scanner-status:empty, .scanner-section .form-hint:empty { display: none; }
+.scanner-remember { display: flex; align-items: start; gap: .5rem; }
+.scanner-remember input { flex: 0 0 auto; margin-block-start: .2em; }
+.scanner-actions { display: flex; flex-wrap: wrap; gap: .5rem; }

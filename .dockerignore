@@ -1,0 +1,8 @@
+**
+!Dockerfile
+!package.json
+!src/
+!src/server/
+!src/server/**
+!src/shared/
+!src/shared/**

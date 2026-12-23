@@ -1,0 +1,191 @@
+import { t, getLocale } from '/i18n.js';
+import { pendingLaunch, submitResult, cancelLaunch } from '../shared/handoff.js';
+import { normalizeBarcode } from '../shared/barcode.js';
+import { createCamera } from './camera.js';
+import { lookupProduct } from './lookup.js';
+
+const tr = (key) => t('extensions.pantry-scanner.' + key);
+function element(tag, className, value) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (value) node.textContent = value;
+  return node;
+}
+function button(label, type = 'secondary') {
+  const node = element('button', 'btn btn--' + type, tr(label));
+  node.type = 'button';
+  return node;
+}
+
+export function render(container, { user, signal }) {
+  let storage;
+  try { storage = window.sessionStorage; } catch { /* unavailable */ }
+  const userId = user?.id;
+  const launch = storage && pendingLaunch(storage, userId);
+  let result = null;
+  let leavingWithResult = false;
+  let lookupController;
+  let sequence = 0;
+  const toolbar = element('div', 'page-toolbar page-toolbar--narrow');
+  toolbar.append(element('h1', 'page-toolbar__title', tr('title')));
+  const body = element('div', 'app-page__body');
+  const section = element('section', 'page-section page-measure scanner-section');
+  body.append(section);
+  section.append(element('p', 'form-hint', tr('instructions')));
+  if (!launch) section.append(element('p', 'form-hint', tr('standalone')));
+  const preview = element('div', 'scanner-preview');
+  preview.hidden = true;
+  const video = element('video', 'scanner-video');
+  video.setAttribute('playsinline', '');
+  video.muted = true;
+  video.autoplay = true;
+  preview.append(video, element('div', 'scanner-target'));
+  const cameraButton = button('cameraStart');
+  const cameraStatus = element('p', 'form-hint');
+  cameraStatus.setAttribute('role', 'status');
+  section.append(preview, cameraButton, cameraStatus);
+
+  const form = element('form', 'scanner-manual');
+  const group = element('div', 'form-group scanner-field');
+  const label = element('label', 'form-label', tr('barcodeLabel'));
+  label.htmlFor = 'pantry-scanner-barcode';
+  const input = element('input', 'form-input');
+  input.id = label.htmlFor;
+  input.type = 'text';
+  input.inputMode = 'numeric';
+  input.autocomplete = 'off';
+  input.maxLength = 13;
+  input.spellcheck = false;
+  group.append(label, input);
+  const search = button('lookup', 'primary');
+  search.type = 'submit';
+  form.append(group, search);
+  section.append(form);
+  const status = element('p', 'scanner-status');
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  section.append(status);
+
+  const summary = element('div', 'scanner-result');
+  summary.hidden = true;
+  const source = element('p', 'form-hint');
+  const name = element('h2', 'scanner-name');
+  const format = element('p', 'scanner-format');
+  const rememberLabel = element('label', 'scanner-remember');
+  const remember = element('input');
+  remember.type = 'checkbox';
+  rememberLabel.append(remember, element('span', '', tr('remember')));
+  const hint = element('p', 'form-hint', tr('rememberHint'));
+  const next = button('continue', 'primary');
+  const retry = button('retry');
+  const actions = element('div', 'scanner-actions');
+  actions.append(next, retry);
+  summary.append(source, name, format, rememberLabel, hint, actions);
+  section.append(summary);
+  const credit = element('a', 'form-hint', tr('attribution'));
+  credit.href = 'https://world.openfoodfacts.org/';
+  credit.target = '_blank';
+  credit.rel = 'noopener noreferrer';
+  const back = button('cancel');
+  section.append(credit, back);
+  container.replaceChildren(toolbar, body);
+
+  const reset = () => {
+    result = null;
+    summary.hidden = true;
+    remember.checked = false;
+    next.disabled = false;
+    status.textContent = '';
+  };
+  let cameraState = 'idle';
+  const camera = createCamera({ video, signal,
+    onCode(code) { input.value = code; void find(); },
+    onState(state) {
+      cameraState = state;
+      preview.hidden = !['loading', 'active'].includes(state);
+      cameraButton.textContent = tr(preview.hidden ? 'cameraStart' : 'cameraStop');
+      cameraStatus.textContent = state === 'loading' ? tr('cameraLoading') : state === 'active' ? tr('cameraActive')
+        : state === 'error' ? tr('cameraError') : '';
+    },
+  });
+  async function find() {
+    camera.stop();
+    lookupController?.abort();
+    const id = ++sequence;
+    reset();
+    const code = normalizeBarcode(input.value);
+    if (!code) { status.textContent = tr('invalid'); input.setAttribute('aria-invalid', 'true'); return; }
+    input.removeAttribute('aria-invalid');
+    input.value = code;
+    const controller = new AbortController();
+    lookupController = controller;
+    // Keep timeout distinct from navigation or superseded lookups.
+    const timeout = setTimeout(() => controller.abort('timeout'), 8000);
+    search.disabled = true;
+    status.textContent = tr('looking');
+    let answer;
+    try {
+      answer = await lookupProduct(code, getLocale(), { signal: controller.signal });
+      if (controller.signal.reason === 'timeout') answer = {
+        state: 'unavailable', result: { version: 1, barcode: code, source: 'unknown', remember: false },
+      };
+    } finally { clearTimeout(timeout); }
+    if (signal.aborted || id !== sequence) return;
+    search.disabled = false;
+    if (!answer?.result) { status.textContent = tr(answer?.state === 'denied' ? 'denied' : 'unavailable'); return; }
+    result = answer.result;
+    status.textContent = ['unknown', 'unavailable'].includes(answer.state) ? tr(answer.state) : '';
+    source.textContent = ['local', 'off'].includes(answer.state) ? tr(answer.state) : '';
+    name.textContent = result.name ?? '';
+    format.textContent = result.quantity != null ? tr('format') + ': ' + new Intl.NumberFormat(getLocale()).format(result.quantity) + ' ' + result.unit : '';
+    summary.hidden = false;
+    const allowed = !!launch && !!pendingLaunch(storage, userId);
+    next.hidden = !allowed;
+    rememberLabel.hidden = !allowed;
+    hint.hidden = !allowed;
+    retry.hidden = answer.state !== 'unavailable';
+    next.textContent = tr(answer.state === 'unavailable' ? 'manualContinue' : 'continue');
+    if (launch && !allowed) status.textContent = tr('expired');
+  }
+
+  cameraButton.addEventListener('click', () => {
+    if (['loading', 'active'].includes(cameraState)) camera.stop();
+    else {
+      lookupController?.abort();
+      ++sequence;
+      search.disabled = false;
+      reset();
+      void camera.start();
+    }
+  }, { signal });
+  form.addEventListener('submit', (event) => { event.preventDefault(); void find(); }, { signal });
+  input.addEventListener('input', () => {
+    lookupController?.abort();
+    ++sequence;
+    search.disabled = false;
+    reset();
+  }, { signal });
+  retry.addEventListener('click', () => void find(), { signal });
+  next.addEventListener('click', () => {
+    if (next.disabled || !result) return;
+    next.disabled = true;
+    if (!submitResult(storage, userId, { ...result, remember: remember.checked })) {
+      status.textContent = tr('expired');
+      return;
+    }
+    leavingWithResult = true;
+    camera.stop();
+    window.yuvomi.navigate('/pantry');
+  }, { signal });
+  back.addEventListener('click', () => {
+    if (storage) cancelLaunch(storage);
+    camera.stop();
+    window.yuvomi.navigate('/pantry');
+  }, { signal });
+  signal.addEventListener('abort', () => {
+    lookupController?.abort();
+    if (storage && launch && !leavingWithResult) cancelLaunch(storage);
+  }, { once: true });
+  // Backgrounding or locking the phone releases the camera immediately.
+  document.addEventListener('visibilitychange', () => { if (document.hidden) camera.stop(); }, { signal });
+}

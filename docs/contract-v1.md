@@ -1,6 +1,6 @@
 # Scanner → native Pantry contract (v1)
 
-Status: foundation only. This branch is not an installable scanner release.
+Status: development. This branch builds a browser module for local testing, not a released scanner.
 Target: Yuvomi v2.100.0 (`b9b14f3ebb5fb88fbbfc63aeb7ec23f7ba24f7f4`).
 
 ## Result
@@ -43,4 +43,4 @@ References:
 
 ## Tests and limits
 
-Run `npm ci && npm test` on Node.js 24.12+ (or 26+). The foundation tests are deterministic and offline. They cover GTIN checksums and aliases, malformed/untrusted data, native field allowlist, one-time handoff, expiration and cancellation, and conservative package mapping. The initial sidecar HTTP implementation is tested against simulated Yuvomi and OFF responses; see [sidecar API](sidecar-api.md). No browser camera, native dialog interaction, Docker build, or staging integration has been implemented or verified yet.
+Run `npm ci && npm test` on Node.js 24.12+ (or 26+). The foundation tests are deterministic and offline. They cover GTIN checksums and aliases, malformed/untrusted data, native field allowlist, one-time handoff, expiration and cancellation, and conservative package mapping. The initial sidecar HTTP implementation is tested against simulated Yuvomi and OFF responses; see [sidecar API](sidecar-api.md). The browser module build and simulated Chromium camera test are implemented. The native integration patch and staging integration must be tested separately; physical mobile-camera and Docker image tests are still required.

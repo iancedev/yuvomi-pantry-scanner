@@ -53,7 +53,7 @@ export function createScannerServer({ internalOrigin, publicOrigin, catalog, fet
       if (calls.length >= 100) throw new HttpError(429, 'rate_limited');
       calls.push(now());
       if (isRemember) csrf.check(req, session);
-      await authenticate(session, !isLookup);
+      const userId = await authenticate(session, !isLookup);
       if (isLookup) {
         const barcodes = url.searchParams.getAll('barcode');
         const locales = url.searchParams.getAll('locale');
@@ -63,7 +63,7 @@ export function createScannerServer({ internalOrigin, publicOrigin, catalog, fet
       } else if (isCsrf) {
         const { token, cookie } = csrf.issue(session);
         res.setHeader('set-cookie', cookie);
-        send(200, { token });
+        send(200, { token, userId });
       } else {
         const body = await readJson(req);
         const saved = catalog.remember(association[1], body);

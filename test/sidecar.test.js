@@ -134,7 +134,8 @@ test('HTTP routes reject anonymous and CSRF requests, then save an explicit asso
     assert.equal((await fetch(putUrl, options)).status, 403);
     const tokenResponse = await fetch(base + '/csrf', { headers });
     assert.equal(tokenResponse.status, 200);
-    const { token } = await tokenResponse.json();
+    const { token, userId } = await tokenResponse.json();
+    assert.equal(userId, 1);
     options.headers.cookie += '; ' + tokenResponse.headers.get('set-cookie').split(';')[0];
     options.headers[CSRF_HEADER] = token;
     const saved = await fetch(putUrl, options);

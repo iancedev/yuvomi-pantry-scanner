@@ -1,0 +1,18 @@
+{
+  "manifestVersion": 1,
+  "id": "pantry-scanner",
+  "name": "Pantry Scanner",
+  "version": "0.1.0",
+  "description": "Scan a product barcode and continue in the native Pantry form.",
+  "entry": "index.js",
+  "style": "style.css",
+  "icon": "scan-barcode",
+  "accent": "#407A58",
+  "menu": { "show": false, "label": "Pantry Scanner", "labelKey": "module", "icon": "scan-barcode" },
+  "page": { "composition": "form", "width": "reading", "navigation": "standard", "responsive": "standard" },
+  "i18n": { "defaultLocale": "en" },
+  "capabilities": {
+    "permissions": { "module": { "label": "Pantry Scanner", "labelKey": "module", "icon": "scan-barcode" } },
+    "api": { "prefix": "/api/extensions/pantry-scanner" }
+  }
+}

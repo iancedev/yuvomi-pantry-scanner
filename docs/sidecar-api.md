@@ -1,6 +1,6 @@
 # Sidecar API (development)
 
-Status: implemented and tested locally against simulated upstreams. **Not a deployable integration yet.** The module manifest, browser client, native success hook, container image and real Yuvomi deployment remain to be built and verified.
+Status: implemented and tested locally against simulated upstreams. **Not a deployable integration yet.** A browser module build and an initial non-root Dockerfile are now present. Real Yuvomi integration, image build/publishing and actual deployment must still be verified.
 
 ## Endpoints
 
@@ -11,12 +11,12 @@ All paths use the public application's HTTPS origin and prefix:
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/lookup?barcode=4006381333931&locale=it` | Finds a confirmed local association first, then cached or live OFF suggestion. |
-| GET | `/csrf` | Issues a session-bound write token and its secure, HttpOnly cookie. |
+| GET | `/csrf` | Issues a session-bound write token, authenticated user ID and its secure, HttpOnly cookie. |
 | PUT | `/associations/:barcode` | Stores explicitly confirmed name, unit and quantity in the independent household catalog. |
 
 Lookup example: `{"barcode":"4006381333931","source":"off","suggestion":{"name":"Example","quantity":500,"unit":"g"}}`. Unknown products use source `unknown` with an empty suggestion. Unavailable or rate-limited OFF returns a 503, not an unknown product.
 
-PUT accepts only `{"name":"Example","unit":"g","quantity":500}` (or `null` for an unspecified package quantity), with the returned CSRF token as `X-Pantry-Scanner-CSRF`. The client supplies explicit opt-in and must make this request only after the native Pantry create POST succeeds. This endpoint independently verifies session, permissions and CSRF, but cannot independently attest that native POST succeeded.
+PUT accepts only `{"name":"Example","unit":"g","quantity":500}` (or `null` for an unspecified package quantity), with the returned CSRF token as `X-Pantry-Scanner-CSRF`. The client checks the authenticated user ID in the CSRF response against the user who launched the scan, supplies explicit opt-in and makes this request only after the native Pantry create POST succeeds. This endpoint independently verifies session, permissions and CSRF, but cannot independently attest that native POST succeeded.
 
 ## Security and storage
 
