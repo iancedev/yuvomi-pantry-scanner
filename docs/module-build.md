@@ -23,3 +23,7 @@ Camera requests occur only after a click. They request video only, prefer the en
 The sidecar Dockerfile is separate from the module build. It uses the same pinned Node base as the initial Yuvomi target and runs as the image's non-root node user. Its data mount must be writable by that user within the rootless Docker namespace. Do not mount Yuvomi data into the scanner.
 
 Before a release, test the actual native form, real permissions, reverse proxy, image build and both mobile platforms. The module cannot install itself or update the fork.
+
+## Reproducible candidate verification
+
+The `Verify scanner integration candidate` workflow checks this repository and the exact fork commit `0d525c52d026b69fc5d561c223373dab3aff0246`, checks the copied contract byte-for-byte, runs the scanner and upstream tests, archives the tested module, and builds both Docker images. It does not publish to GHCR or deploy anything. A passing run and a separately verified staging test are prerequisites for marking a release compatible.

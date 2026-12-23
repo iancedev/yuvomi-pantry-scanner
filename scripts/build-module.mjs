@@ -5,6 +5,7 @@ const out = 'dist/pantry-scanner';
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 await cp('module', out, { recursive: true });
+await cp('LICENSE', out + '/LICENSE');
 await build({
   entryPoints: ['src/client/index.js'], outfile: out + '/index.js',
   bundle: true, minify: true, format: 'esm', platform: 'browser', target: ['es2022'],
