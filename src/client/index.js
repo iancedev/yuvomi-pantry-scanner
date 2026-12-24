@@ -75,18 +75,21 @@ export function render(container, { user, signal }) {
 
   const summary = element('div', 'scanner-result');
   summary.hidden = true;
-  const source = element('p', 'form-hint');
+  const source = element('p', 'scanner-source');
   const name = element('h2', 'scanner-name');
   const format = element('p', 'scanner-format');
   const rememberLabel = element('label', 'scanner-remember');
   const remember = element('input');
   remember.type = 'checkbox';
-  rememberLabel.append(remember, element('span', '', tr('remember')));
+  const rememberText = element('span', '', tr('remember'));
+  rememberLabel.append(remember, rememberText);
   const hint = element('p', 'form-hint', tr('rememberHint'));
   const next = button('continue', 'primary');
+  const updateCatalog = button('updateCatalog');
+  updateCatalog.hidden = true;
   const retry = button('retry');
   const actions = element('div', 'scanner-actions');
-  actions.append(next, retry);
+  actions.append(next, updateCatalog, retry);
   summary.append(source, name, format, rememberLabel, hint, actions);
   section.append(summary);
   const credit = element('a', 'form-hint', tr('attribution'));
@@ -101,6 +104,7 @@ export function render(container, { user, signal }) {
     result = null;
     summary.hidden = true;
     remember.checked = false;
+    updateCatalog.hidden = true;
     next.disabled = false;
     status.textContent = '';
   };
@@ -159,8 +163,13 @@ export function render(container, { user, signal }) {
     summary.hidden = false;
     const allowed = !!launch && !!pendingLaunch(storage, userId);
     next.hidden = !allowed;
-    rememberLabel.hidden = !allowed;
-    hint.hidden = !allowed;
+    // A confirmed barcode already has a catalog entry. Normal continuation
+    // must not request another save or overwrite its single-package size.
+    const alreadySaved = answer.state === 'local';
+    rememberText.textContent = tr(alreadySaved ? 'rememberUpdate' : 'remember');
+    rememberLabel.hidden = !allowed || alreadySaved;
+    hint.hidden = !allowed || alreadySaved;
+    updateCatalog.hidden = !allowed || !alreadySaved;
     retry.hidden = answer.state !== 'unavailable';
     next.textContent = tr(answer.state === 'unavailable' ? 'manualContinue' : 'continue');
     if (launch && !allowed) status.textContent = tr('expired');
@@ -188,6 +197,16 @@ export function render(container, { user, signal }) {
     reset();
   }, { signal });
   retry.addEventListener('click', () => void find(), { signal });
+  updateCatalog.addEventListener('click', () => {
+    if (!result || result.source !== 'local' || next.hidden || next.disabled) return;
+    updateCatalog.hidden = true;
+    rememberLabel.hidden = false;
+    hint.hidden = false;
+    // The explicit action opts in, but the checkbox can still be cleared
+    // before native Pantry confirms the single-package fields.
+    remember.checked = true;
+    remember.focus();
+  }, { signal });
   next.addEventListener('click', () => {
     if (next.disabled || !result) return;
     next.disabled = true;

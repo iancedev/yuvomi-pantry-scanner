@@ -2,7 +2,7 @@ name: Publish pinned staging candidate
 
 on:
   push:
-    branches: [candidate/v2.100.0-scanner.0.1.1-rc.1]
+    branches: [candidate/v2.100.0-scanner.0.1.2-rc.1]
 
 permissions:
   contents: read
@@ -57,22 +57,22 @@ jobs:
           PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium)" \
           node test/pantry-scanner-browser.mjs
       - name: Package module
-        run: tar -C scanner/dist -czf pantry-scanner-0.1.1-candidate.tar.gz pantry-scanner
+        run: tar -C scanner/dist -czf pantry-scanner-0.1.2-candidate.tar.gz pantry-scanner
       - name: Retain verified module archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: pantry-scanner-module-candidate
-          path: pantry-scanner-0.1.1-candidate.tar.gz
+          path: pantry-scanner-0.1.2-candidate.tar.gz
           if-no-files-found: error
       - name: Build candidate images
         run: |
-          docker build --label org.opencontainers.image.source=https://github.com/iancedev/yuvomi-pantry-scanner --label org.opencontainers.image.revision="$GITHUB_SHA" --tag scanner-candidate:0.1.1 scanner
+          docker build --label org.opencontainers.image.source=https://github.com/iancedev/yuvomi-pantry-scanner --label org.opencontainers.image.revision="$GITHUB_SHA" --tag scanner-candidate:0.1.2 scanner
 
-          docker run --rm --entrypoint node scanner-candidate:0.1.1 -e 'if(process.getuid()===0) process.exit(1); require("node:sqlite")'
+          docker run --rm --entrypoint node scanner-candidate:0.1.2 -e 'if(process.getuid()===0) process.exit(1); require("node:sqlite")'
 
       - name: Verify installable module inside the scanner image
         run: |
-          cid="$(docker create scanner-candidate:0.1.1)"
+          cid="$(docker create scanner-candidate:0.1.2)"
           trap 'docker rm "$cid" >/dev/null' EXIT
           mkdir -p "$RUNNER_TEMP/scanner-module"
           docker cp "$cid:/opt/pantry-scanner/module/." "$RUNNER_TEMP/scanner-module"
@@ -85,7 +85,7 @@ jobs:
           echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           trap 'docker logout ghcr.io >/dev/null' EXIT
           short_sha="${GITHUB_SHA:0:12}"
-          scanner="ghcr.io/iancedev/yuvomi-pantry-scanner:0.1.1-rc.1-$short_sha"
+          scanner="ghcr.io/iancedev/yuvomi-pantry-scanner:0.1.2-rc.1-$short_sha"
 
           for image in "$scanner"; do
             if docker manifest inspect "$image" >/dev/null 2>&1; then
@@ -93,7 +93,7 @@ jobs:
               exit 1
             fi
           done
-          docker tag scanner-candidate:0.1.1 "$scanner"
+          docker tag scanner-candidate:0.1.2 "$scanner"
 
           docker push "$scanner"
 

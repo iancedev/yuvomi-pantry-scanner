@@ -12,8 +12,8 @@
   "lookup": "Cerca prodotto",
   "invalid": "Inserisci un codice EAN-8, EAN-13 o UPC-A valido.",
   "looking": "Ricerca del prodotto…",
-  "local": "Catalogo di casa",
-  "off": "Open Food Facts",
+  "local": "Fonte: Catalogo locale — già memorizzato",
+  "off": "Fonte: Open Food Facts",
   "unknown": "Prodotto non trovato. Inserisci i dettagli nella dispensa.",
   "unavailable": "Ricerca non disponibile. Puoi comunque inserire il prodotto nella dispensa.",
   "denied": "La sessione o i permessi del modulo non consentono più la ricerca.",
@@ -28,8 +28,10 @@
   "associationFailed": "Prodotto aggiunto, ma non è stato possibile ricordare il codice a barre.",
   "storageError": "Impossibile avviare lo scanner. Controlla che l’archiviazione di sessione sia consentita.",
   "format": "Formato confezione",
-  "attribution": "Dati dei prodotti da Open Food Facts (ODbL).",
+  "attribution": "Le ricerche online utilizzano Open Food Facts (ODbL).",
   "torchOn": "Accendi torcia",
   "torchOff": "Spegni torcia",
-  "torchError": "Impossibile cambiare lo stato della torcia. Puoi continuare a scansionare."
+  "torchError": "Impossibile cambiare lo stato della torcia. Puoi continuare a scansionare.",
+  "updateCatalog": "Aggiorna dati memorizzati",
+  "rememberUpdate": "Aggiorna il nome e il formato memorizzati di una confezione"
 }

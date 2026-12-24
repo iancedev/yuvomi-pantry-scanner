@@ -8,6 +8,8 @@
 .scanner-manual { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
 .scanner-field { flex: 1 1 12rem; min-width: 0; margin: 0; }
 .scanner-result { display: grid; gap: .75rem; min-width: 0; }
+.scanner-source { font-weight: 600; }
+.scanner-source:empty { display: none; }
 .scanner-name { margin: 0; overflow-wrap: anywhere; }
 .scanner-name:empty, .scanner-format:empty, .scanner-status:empty, .scanner-section .form-hint:empty { display: none; }
 .scanner-remember { display: flex; align-items: start; gap: .5rem; }

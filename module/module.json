@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "pantry-scanner",
   "name": "Pantry Scanner",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Scan a product barcode and continue in the native Pantry form.",
   "entry": "index.js",
   "style": "style.css",

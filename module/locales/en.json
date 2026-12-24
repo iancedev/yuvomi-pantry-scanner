@@ -12,8 +12,8 @@
   "lookup": "Look up product",
   "invalid": "Enter a valid EAN-8, EAN-13 or UPC-A barcode.",
   "looking": "Looking up product…",
-  "local": "Household catalog",
-  "off": "Open Food Facts",
+  "local": "Source: Local catalog — already saved",
+  "off": "Source: Open Food Facts",
   "unknown": "Product not found. Enter its details in Pantry.",
   "unavailable": "Lookup unavailable. You can still enter the product in Pantry.",
   "denied": "Your session or module permissions no longer allow this lookup.",
@@ -28,8 +28,10 @@
   "associationFailed": "Product added, but barcode association could not be saved.",
   "storageError": "The scanner could not start. Check whether session storage is allowed.",
   "format": "Package size",
-  "attribution": "Product data from Open Food Facts (ODbL).",
+  "attribution": "Online lookups use Open Food Facts (ODbL).",
   "torchOn": "Turn on flashlight",
   "torchOff": "Turn off flashlight",
-  "torchError": "Could not change the flashlight. You can continue scanning."
+  "torchError": "Could not change the flashlight. You can continue scanning.",
+  "updateCatalog": "Update saved product",
+  "rememberUpdate": "Update the saved name and size of one package"
 }

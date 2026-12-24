@@ -62,7 +62,7 @@ const server = createServer(async (req,res) => {
     res.setHeader('content-type','application/json');
     if(mode === 'denied') {res.statusCode=403;return res.end('{}');}
     if(mode === 'unavailable') {res.statusCode=503;return res.end('{}');}
-    return res.end(JSON.stringify({ barcode: code, source: mode, suggestion: mode === 'off' ? {name:'Pasta test',unit:'g',quantity:500}:{} }));
+    return res.end(JSON.stringify({ barcode: code, source: mode, suggestion: ['off','local'].includes(mode) ? {name: mode === 'local' ? 'Pasta locale' : 'Pasta test',unit:'g',quantity:500}:{} }));
   }
   if (routes.has(path)) {
     const [file,type]=routes.get(path); res.setHeader('content-type',type); return res.end(await readFile(file));
@@ -92,6 +92,30 @@ try {
   await page.waitForSelector('body[data-route="/pantry"]');
   assert.deepEqual(await page.evaluate(()=>window.result()),{version:1,barcode:code,source:'off',remember:true,name:'Pasta test',quantity:500,unit:'g'});
   assert.equal(await page.evaluate(()=>window.result()),null);
+
+  // A known local barcode clearly identifies its source, never prompts to
+  // save again, and only updates its catalog entry on explicit action.
+  mode='local'; await load(); await find();
+  await page.getByText(translations.local,{exact:true}).waitFor();
+  await page.getByText('Pasta locale',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('checkbox').count(),0);
+  await page.getByRole('button',{name:translations.continue,exact:true}).click();
+  await page.waitForSelector('body[data-route="/pantry"]');
+  assert.deepEqual(await page.evaluate(()=>window.result()),{version:1,barcode:code,source:'local',remember:false,name:'Pasta locale',quantity:500,unit:'g'});
+  await load(); await find();
+  await page.getByText(translations.local,{exact:true}).waitFor();
+  await page.getByRole('button',{name:translations.updateCatalog,exact:true}).click();
+  assert.equal(await page.getByRole('checkbox',{name:translations.rememberUpdate}).isChecked(),true);
+  await page.getByRole('button',{name:translations.continue,exact:true}).click();
+  await page.waitForSelector('body[data-route="/pantry"]');
+  assert.equal((await page.evaluate(()=>window.result())).remember,true);
+  await load(); await find();
+  await page.getByText(translations.local,{exact:true}).waitFor();
+  await page.getByRole('button',{name:translations.updateCatalog,exact:true}).click();
+  await page.getByRole('checkbox',{name:translations.rememberUpdate}).uncheck();
+  await page.getByRole('button',{name:translations.continue,exact:true}).click();
+  await page.waitForSelector('body[data-route="/pantry"]');
+  assert.equal((await page.evaluate(()=>window.result())).remember,false);
 
   mode='unknown'; await load(); await find();
   await page.getByText(translations.unknown,{exact:true}).waitFor();
@@ -123,7 +147,7 @@ try {
   assert.equal(await mobile.locator('video').evaluate(video=>video.srcObject),null);
   await mobile.close();
   assert.deepEqual(errors,[]);
-  console.log('Browser scanner OK: manual/invalid, confirmation, cancel, standalone, permissions, offline, actual ZXing camera decode and release, mobile auto-start.');
+  console.log('Browser scanner OK: manual/invalid, confirmation, local catalog opt-in/update/undo, cancel, standalone, permissions, offline, actual ZXing camera decode and release, mobile auto-start.');
 } finally {
   await browser?.close();
   server.closeAllConnections();
