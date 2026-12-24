@@ -1,7 +1,16 @@
 **
 !Dockerfile
 !package.json
+!package-lock.json
+!.npmrc
+!LICENSE
+!module/
+!module/**
+!scripts/
+!scripts/build-module.mjs
 !src/
+!src/client/
+!src/client/**
 !src/server/
 !src/server/**
 !src/shared/

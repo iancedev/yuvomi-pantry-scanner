@@ -1,0 +1,100 @@
+name: Publish pinned staging candidate
+
+on:
+  push:
+    branches: [candidate/v2.100.0-scanner.0.1.0-rc.1]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: scanner-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout scanner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: scanner
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24.24.0'
+      - name: Scanner tests and build
+        working-directory: scanner
+        run: |
+          npm ci
+          npm test
+          CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)" npm run test:browser
+      - name: Checkout exact compatible Yuvomi patch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: iancedev/yuvomi
+          ref: 0d525c52d026b69fc5d561c223373dab3aff0246
+          path: yuvomi
+          persist-credentials: false
+      - name: Check protocol copies
+        run: |
+          for name in barcode contract handoff; do
+            cmp "scanner/src/shared/$name.js" "yuvomi/public/utils/pantry-scanner/$name.js"
+          done
+      - name: Native Pantry and frontend tests
+        working-directory: yuvomi
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: |
+          npm ci
+          npm run build
+          npm run test:pantry-ux
+          npm run test:frontend-audit
+          MODULES_DIR="$GITHUB_WORKSPACE/scanner/dist" \
+          PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium)" \
+          node test/pantry-scanner-browser.mjs
+      - name: Package module
+        run: tar -C scanner/dist -czf pantry-scanner-0.1.0-candidate.tar.gz pantry-scanner
+      - name: Retain verified module archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pantry-scanner-module-candidate
+          path: pantry-scanner-0.1.0-candidate.tar.gz
+          if-no-files-found: error
+      - name: Build candidate images
+        run: |
+          docker build --label org.opencontainers.image.source=https://github.com/iancedev/yuvomi-pantry-scanner --label org.opencontainers.image.revision="$GITHUB_SHA" --tag scanner-candidate:0.1.0 scanner
+          docker build --label org.opencontainers.image.source=https://github.com/iancedev/yuvomi-pantry-scanner --label org.opencontainers.image.revision=0d525c52d026b69fc5d561c223373dab3aff0246 --build-arg APP_BUILD_REVISION=0d525c52d026b69fc5d561c223373dab3aff0246 --tag yuvomi-candidate:2.100.0 yuvomi
+          docker run --rm --entrypoint node scanner-candidate:0.1.0 -e 'if(process.getuid()===0) process.exit(1); require("node:sqlite")'
+
+      - name: Verify installable module inside the scanner image
+        run: |
+          cid="$(docker create scanner-candidate:0.1.0)"
+          trap 'docker rm "$cid" >/dev/null' EXIT
+          mkdir -p "$RUNNER_TEMP/scanner-module"
+          docker cp "$cid:/opt/pantry-scanner/module/." "$RUNNER_TEMP/scanner-module"
+          diff -qr scanner/dist/pantry-scanner "$RUNNER_TEMP/scanner-module"
+      - name: Publish commit-specific candidate tags
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io >/dev/null' EXIT
+          short_sha="${GITHUB_SHA:0:12}"
+          scanner="ghcr.io/iancedev/yuvomi-pantry-scanner:0.1.0-rc.1-$short_sha"
+          yuvomi="ghcr.io/iancedev/yuvomi-scanner:2.100.0-scanner.0.1.0-rc.1-$short_sha"
+          for image in "$scanner" "$yuvomi"; do
+            if docker manifest inspect "$image" >/dev/null 2>&1; then
+              echo "Refusing to overwrite an existing candidate tag: $image"
+              exit 1
+            fi
+          done
+          docker tag scanner-candidate:0.1.0 "$scanner"
+          docker tag yuvomi-candidate:2.100.0 "$yuvomi"
+          docker push "$scanner"
+          docker push "$yuvomi"
+          printf '## Staging candidates (not deployed)\n\n- `%s`\n- `%s`\n' "$scanner" "$yuvomi" >> "$GITHUB_STEP_SUMMARY"
