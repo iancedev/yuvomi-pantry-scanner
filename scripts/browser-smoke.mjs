@@ -112,8 +112,18 @@ try {
   await page.getByText('Pasta test',{exact:true}).waitFor({timeout:20000});
   assert.equal(requests,before+1);
   assert.equal(await page.locator('video').evaluate(video=>video.srcObject),null);
+  // A mobile viewport with actual touch/coarse pointer must begin decoding
+  // without a camera-button tap, while the desktop tests above stay manual.
+  const mobile = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,permissions:['camera']});
+  mobile.on('pageerror',e=>errors.push(String(e)));
+  const mobileBefore=requests;
+  await mobile.goto(origin+'/');
+  await mobile.getByText('Pasta test',{exact:true}).waitFor({timeout:20000});
+  assert.equal(requests,mobileBefore+1);
+  assert.equal(await mobile.locator('video').evaluate(video=>video.srcObject),null);
+  await mobile.close();
   assert.deepEqual(errors,[]);
-  console.log('Browser scanner OK: manual/invalid, confirmation, cancel, standalone, permissions, offline, actual ZXing camera decode and release.');
+  console.log('Browser scanner OK: manual/invalid, confirmation, cancel, standalone, permissions, offline, actual ZXing camera decode and release, mobile auto-start.');
 } finally {
   await browser?.close();
   server.closeAllConnections();

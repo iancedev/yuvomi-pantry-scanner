@@ -1,12 +1,12 @@
-# Staging candidate images
+# Scanner 0.1.1 staging candidate
 
-This branch is a release candidate, not an automatic production upgrade. It republishes only public source and its build artifacts. The CI job checks the independent scanner, the pinned Yuvomi fork commit `0d525c52d026b69fc5d561c223373dab3aff0246`, native Pantry integration, and the two Docker builds. It then verifies the installable module inside the scanner image against the separately built module.
+Mobile usability and reliability update for the existing Yuvomi v2.100.0 staging stack. The Yuvomi fork remains pinned to `0d525c52d026b69fc5d561c223373dab3aff0246`. The workflow runs scanner unit and browser tests and the pinned native Pantry/frontend integration suite before publishing only the scanner image.
 
-The workflow publishes commit-specific Linux amd64 tags for these packages after the tests pass:
+- Automatically start the rear camera on phones and touch-only tablets; keep desktop manual entry and a manual fallback on phones.
+- Show a torch toggle only on camera tracks reporting torch support. Handle rejected constraints without disrupting lookup.
+- Handle asynchronous ZXing camera-stop failures; prefer raw scan controls, release tracks independently, and accept a single valid frame.
+- Clarify the optional local barcode catalog checkbox.
 
-- `ghcr.io/iancedev/yuvomi-pantry-scanner:0.1.0-rc.1-<scanner commit prefix>`
-- `ghcr.io/iancedev/yuvomi-scanner:2.100.0-scanner.0.1.0-rc.1-<scanner commit prefix>`
+The exact commit-specific candidate tag is `ghcr.io/iancedev/yuvomi-pantry-scanner:0.1.1-rc.1-<scanner commit prefix>`. The image contains the updated module at `/opt/pantry-scanner/module`. Use the reported image digest, retain the previous module/image for rollback, and replace only the staging module and scanner container. Keep the existing separate data mount, Yuvomi image, and reverse proxy. No automatic deployment or production migration.
 
-Use the tags and digests reported by that exact run. The sidecar image contains built frontend module assets at `/opt/pantry-scanner/module`; runtime remains non-root, with no npm dependencies installed. Copy these module files into an isolated Yuvomi staging installation's module directory as `pantry-scanner/`, rather than the live production mount. The scanner maintains a separate writable `/data` mount. Never mount Yuvomi's database into the scanner.
-
-The staging environment must be separately configured with the existing Yuvomi domain, authentication configuration and reverse-proxy extension route, matching HTTPS origin, and a consistent copy of the Yuvomi data. Validate the real mobile camera, access control, and rollback before marking this candidate production-ready. No data or server secrets are included in these images.
+Synthetic camera and mocked torch tests do not establish physical-device flashlight compatibility. Retest on the actual mobile device, including permissions, a scan, torch on/off and camera release.

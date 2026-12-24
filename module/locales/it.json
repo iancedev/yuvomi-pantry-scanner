@@ -20,13 +20,16 @@
   "retry": "Riprova ricerca",
   "continue": "Continua nella dispensa",
   "manualContinue": "Continua senza suggerimenti",
-  "remember": "Ricorda il nome e il formato confermati di una confezione per questo codice",
-  "rememberHint": "Non selezionare se stai aggiungendo più confezioni. Confermerai tutti i dettagli nel form della dispensa.",
+  "remember": "Salva questo prodotto nel catalogo dei codici a barre",
+  "rememberHint": "Alla prossima scansione riusa nome e formato confermati di una confezione. Non selezionare se stai aggiungendo più confezioni.",
   "cancel": "Torna alla dispensa",
   "standalone": "Solo ricerca. Per precompilare il form Aggiungi originale, apri lo scanner dalla toolbar della dispensa con la patch di integrazione compatibile.",
   "expired": "Sessione di scansione scaduta. Torna nella dispensa e riapri lo scanner.",
   "associationFailed": "Prodotto aggiunto, ma non è stato possibile ricordare il codice a barre.",
   "storageError": "Impossibile avviare lo scanner. Controlla che l’archiviazione di sessione sia consentita.",
   "format": "Formato confezione",
-  "attribution": "Dati dei prodotti da Open Food Facts (ODbL)."
+  "attribution": "Dati dei prodotti da Open Food Facts (ODbL).",
+  "torchOn": "Accendi torcia",
+  "torchOff": "Spegni torcia",
+  "torchError": "Impossibile cambiare lo stato della torcia. Puoi continuare a scansionare."
 }

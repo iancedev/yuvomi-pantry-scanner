@@ -20,13 +20,16 @@
   "retry": "Retry lookup",
   "continue": "Continue to Pantry",
   "manualContinue": "Continue without suggestions",
-  "remember": "Remember the confirmed name and size of one package for this barcode",
-  "rememberHint": "Leave unchecked if you are adding several packages. The native form is where you confirm all details.",
+  "remember": "Save this product in the barcode catalog",
+  "rememberHint": "Next time, reuse the confirmed name and size of one package. Leave unchecked if adding several packages.",
   "cancel": "Back to Pantry",
   "standalone": "Lookup only. Open the scanner from the Pantry toolbar to prefill the original Add form. This requires the compatible integration patch.",
   "expired": "This scanning session expired. Return to Pantry and open the scanner again.",
   "associationFailed": "Product added, but barcode association could not be saved.",
   "storageError": "The scanner could not start. Check whether session storage is allowed.",
   "format": "Package size",
-  "attribution": "Product data from Open Food Facts (ODbL)."
+  "attribution": "Product data from Open Food Facts (ODbL).",
+  "torchOn": "Turn on flashlight",
+  "torchOff": "Turn off flashlight",
+  "torchError": "Could not change the flashlight. You can continue scanning."
 }

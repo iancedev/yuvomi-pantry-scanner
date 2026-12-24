@@ -81,3 +81,75 @@ test('camera permission denial keeps error state and can retry', async () => {
   await f.camera.start();
   assert.equal(f.states.at(-1), 'error');
 });
+
+test('torch-capable ZXing async stop rejection is consumed on a decoded frame', async () => {
+  const f = cameraFixture();
+  f.controls.stop = async () => { throw new Error('Cannot apply torch constraint to ended track'); };
+  await f.camera.start();
+  f.frame(barcode);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(f.codes, [barcode]);
+  assert.ok(f.stopped > 0);
+  assert.equal(f.states.at(-1), 'idle');
+});
+
+test('first valid frame before decoder promise resolves uses raw controls only once', async () => {
+  let rawStops = 0;
+  let wrapperStops = 0;
+  const f = cameraFixture({ createReader: () => ({ decodeFromStream: async (_s, _v, cb) => {
+    cb({ getText: () => barcode }, undefined, { stop: () => rawStops++ });
+    return { stop: async () => { wrapperStops++; throw new Error('ended track'); } };
+  } }) });
+  await f.camera.start();
+  assert.deepEqual(f.codes, [barcode]);
+  assert.equal(rawStops, 1);
+  assert.equal(wrapperStops, 0);
+  assert.equal(f.states.at(-1), 'idle');
+});
+
+test('torch can toggle on and off, failed toggle preserves state, stop releases camera', async () => {
+  let enabled = false;
+  let fail = false;
+  let stopped = 0;
+  const calls = [];
+  const torchStates = [];
+  const track = {
+    getCapabilities: () => ({ torch: true }),
+    getSettings: () => ({ torch: enabled }),
+    applyConstraints: async (constraints) => {
+      calls.push(constraints.advanced[0].torch);
+      if (fail) throw new Error('torch unavailable');
+      enabled = constraints.advanced[0].torch;
+    },
+    stop: () => { enabled = false; stopped++; },
+  };
+  const stream = { getTracks: () => [track], getVideoTracks: () => [track] };
+  const f = cameraFixture({
+    mediaDevices: { getUserMedia: async () => stream },
+    createReader: () => ({ decodeFromStream: async () => ({ stop() {} }) }),
+    onTorch: value => torchStates.push(value),
+  });
+  await f.camera.start();
+  assert.equal(torchStates.at(-1).supported, true);
+  await f.camera.toggleTorch();
+  assert.equal(torchStates.at(-1).enabled, true);
+  await f.camera.toggleTorch();
+  assert.equal(torchStates.at(-1).enabled, false);
+  fail = true;
+  await f.camera.toggleTorch();
+  assert.equal(torchStates.at(-1).enabled, false);
+  assert.equal(torchStates.at(-1).error, true);
+  assert.deepEqual(calls, [true, false, true]);
+  f.camera.stop();
+  assert.equal(stopped, 1);
+  assert.equal(torchStates.at(-1).supported, false);
+});
+
+test('no torch support exposes no torch operation', async () => {
+  const states = [];
+  const f = cameraFixture({ onTorch: value => states.push(value) });
+  await f.camera.start();
+  assert.equal(states.at(-1).supported, false);
+  await f.camera.toggleTorch();
+  assert.equal(states.at(-1).supported, false);
+});

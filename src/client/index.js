@@ -41,9 +41,16 @@ export function render(container, { user, signal }) {
   video.autoplay = true;
   preview.append(video, element('div', 'scanner-target'));
   const cameraButton = button('cameraStart');
+  const torchButton = button('torchOn');
+  torchButton.hidden = true;
+  torchButton.setAttribute('aria-pressed', 'false');
+  const cameraActions = element('div', 'scanner-actions');
+  cameraActions.append(cameraButton, torchButton);
+  const torchStatus = element('p', 'form-hint');
+  torchStatus.setAttribute('role', 'status');
   const cameraStatus = element('p', 'form-hint');
   cameraStatus.setAttribute('role', 'status');
-  section.append(preview, cameraButton, cameraStatus);
+  section.append(preview, cameraActions, cameraStatus, torchStatus);
 
   const form = element('form', 'scanner-manual');
   const group = element('div', 'form-group scanner-field');
@@ -107,6 +114,13 @@ export function render(container, { user, signal }) {
       cameraStatus.textContent = state === 'loading' ? tr('cameraLoading') : state === 'active' ? tr('cameraActive')
         : state === 'error' ? tr('cameraError') : '';
     },
+    onTorch({ supported, enabled, busy, error }) {
+      torchButton.hidden = !supported;
+      torchButton.disabled = busy;
+      torchButton.textContent = tr(enabled ? 'torchOff' : 'torchOn');
+      torchButton.setAttribute('aria-pressed', String(enabled));
+      torchStatus.textContent = error ? tr('torchError') : '';
+    },
   });
   async function find() {
     camera.stop();
@@ -129,6 +143,8 @@ export function render(container, { user, signal }) {
       if (controller.signal.reason === 'timeout') answer = {
         state: 'unavailable', result: { version: 1, barcode: code, source: 'unknown', remember: false },
       };
+    } catch {
+      answer = { state: 'unavailable', result: { version: 1, barcode: code, source: 'unknown', remember: false } };
     } finally { clearTimeout(timeout); }
     if (signal.aborted || id !== sequence) return;
     search.disabled = false;
@@ -137,7 +153,9 @@ export function render(container, { user, signal }) {
     status.textContent = ['unknown', 'unavailable'].includes(answer.state) ? tr(answer.state) : '';
     source.textContent = ['local', 'off'].includes(answer.state) ? tr(answer.state) : '';
     name.textContent = result.name ?? '';
-    format.textContent = result.quantity != null ? tr('format') + ': ' + new Intl.NumberFormat(getLocale()).format(result.quantity) + ' ' + result.unit : '';
+    let quantity = result.quantity;
+    try { if (quantity != null) quantity = new Intl.NumberFormat(getLocale()).format(quantity); } catch { /* plain numeric fallback */ }
+    format.textContent = quantity != null ? tr('format') + ': ' + quantity + ' ' + result.unit : '';
     summary.hidden = false;
     const allowed = !!launch && !!pendingLaunch(storage, userId);
     next.hidden = !allowed;
@@ -157,6 +175,10 @@ export function render(container, { user, signal }) {
       reset();
       void camera.start();
     }
+  }, { signal });
+  torchButton.addEventListener('click', () => void camera.toggleTorch(), { signal });
+  input.addEventListener('focus', () => {
+    if (['loading', 'active'].includes(cameraState)) camera.stop();
   }, { signal });
   form.addEventListener('submit', (event) => { event.preventDefault(); void find(); }, { signal });
   input.addEventListener('input', () => {
@@ -188,4 +210,10 @@ export function render(container, { user, signal }) {
   }, { once: true });
   // Backgrounding or locking the phone releases the camera immediately.
   document.addEventListener('visibilitychange', () => { if (document.hidden) camera.stop(); }, { signal });
+  // Phones and touch-only tablets open the camera directly. Browsers can
+  // still require a permission prompt or a manual tap; desktop stays manual.
+  if (!document.hidden && (navigator.userAgentData?.mobile === true ||
+      window.matchMedia?.('(pointer: coarse) and (hover: none)').matches)) {
+    void camera.start();
+  }
 }
