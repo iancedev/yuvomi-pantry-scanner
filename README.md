@@ -4,7 +4,7 @@ An independent barcode scanner extension for [Yuvomi](https://github.com/ulsklyc
 
 ## Status
 
-The original target was Yuvomi 2.100.0. Scanner 0.1.2 is now selected in a combined integration candidate with Household Presence on Yuvomi 2.103.0; the last completed [combined CI](https://github.com/iancedev/yuvomi-household-presence/actions/runs/52350910577) passed. This is a verified candidate, not an automatic production release. Use the exact scanner revision and matching core selected by the integration workflow; this default branch retains historical source. See the [core patch registry](https://github.com/iancedev/yuvomi/blob/integration/registry/docs/CORE-PATCHES.md) for updated compatibility and maintenance status.
+The original target was Yuvomi 2.100.0. Scanner 0.1.2 is now selected in a combined integration candidate with Household Presence on Yuvomi 2.103.0; the last completed [combined CI](https://github.com/iancedev/yuvomi-household-presence/actions/runs/52445421045) passed. This is a verified candidate, not an automatic production release. Use the exact scanner revision and matching core selected by the integration workflow; this default branch retains historical source. See the [core patch registry](https://github.com/iancedev/yuvomi/blob/integration/registry/docs/CORE-PATCHES.md) for updated compatibility and maintenance status.
 
 **Selected scanner source:** [`fc67344705b2`](https://github.com/iancedev/yuvomi-pantry-scanner/tree/fc67344705b20b357c4e64b3674c7033696b1c54). Keep the sidecar version and native handoff contract matched. Test camera access on the actual device before approving deployment.
 
