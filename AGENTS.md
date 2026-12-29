@@ -21,3 +21,8 @@ Read both files at the current head of `integration/registry` before editing, ev
 ## Pantry Scanner-specific invariants
 
 Keep the native Pantry create dialog and its single inventory writer intact. The optional scan handoff, barcode parser and contract must remain version-matched with the core copies. Preserve manual creation, cancel behavior, permissions and the independent sidecar boundary. Verify both the scanner module/sidecar and native Pantry tests, including the shared contract checks documented in CORE-001.
+
+## Release coordination
+
+- Use the exact scanner and core revisions selected by the combined integration workflow, not a floating default branch. The current patch inventory and latest test status live in the linked registry. Do not advance the scanner pin solely for documentation changes.
+- Keep production and staging independently configured. Deploy tested exact digests only after operator approval; staging can be stopped between tests. Inspect the active persistent module mount before updating a module, and preserve the independent sidecar and sibling modules.
