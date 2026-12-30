@@ -26,3 +26,5 @@ Keep the native Pantry create dialog and its single inventory writer intact. The
 
 - Use the exact scanner and core revisions selected by the combined integration workflow, not a floating default branch. The current patch inventory and latest test status live in the linked registry. Do not advance the scanner pin solely for documentation changes.
 - Keep production and staging independently configured. Deploy tested exact digests only after operator approval; staging can be stopped between tests. Inspect the active persistent module mount before updating a module, and preserve the independent sidecar and sibling modules.
+
+- Mandatory production release gate: every update requires a verified, private, timestamped backup of all production persistent state (including scanner catalog), matching configuration, module versions, and required secrets; quiesce writers and verify hashes and recovery before promotion. Preserve an independent protected copy. Abort on backup failure; do not assume production data is disposable. Follow the central registry for details.
